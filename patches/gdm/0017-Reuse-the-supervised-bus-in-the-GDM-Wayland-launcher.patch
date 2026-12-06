@@ -1,0 +1,93 @@
+From 0618a79da0b37fdc846b9f9be82ab4a59a9b11f8 Mon Sep 17 00:00:00 2001
+From: quartz <quartz@localhost>
+Date: Sat, 5 Dec 2026 13:57:21 +0300
+Subject: [PATCH] Reuse the supervised bus in the GDM Wayland launcher
+
+---
+ daemon/gdm-wayland-session.c | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+
+diff --git a/daemon/gdm-wayland-session.c b/daemon/gdm-wayland-session.c
+index 3ca2d14..d832850 100644
+--- a/daemon/gdm-wayland-session.c
++++ b/daemon/gdm-wayland-session.c
+@@ -61,6 +61,7 @@ typedef struct
+         guint32       debug_enabled : 1;
+ } State;
+ 
++#ifndef HAVE_QUARTZ_SESSION_LAUNCHER
+ static void
+ on_bus_finished (GSubprocess  *subprocess,
+                  GAsyncResult *result,
+@@ -91,7 +92,9 @@ on_bus_finished (GSubprocess  *subprocess,
+ out:
+         g_main_loop_quit (state->main_loop);
+ }
++#endif
+ 
++#ifndef HAVE_QUARTZ_SESSION_LAUNCHER
+ static gboolean
+ spawn_bus (State        *state,
+            GCancellable *cancellable)
+@@ -207,7 +210,9 @@ out:
+ 
+         return is_running;
+ }
++#endif
+ 
++#ifndef HAVE_QUARTZ_SESSION_LAUNCHER
+ static gboolean
+ import_environment (State        *state,
+                     GCancellable *cancellable)
+@@ -239,6 +244,7 @@ import_environment (State        *state,
+ 
+         return TRUE;
+ }
++#endif
+ 
+ static void
+ on_session_finished (GSubprocess  *subprocess,
+@@ -497,6 +503,9 @@ main (int    argc,
+         gboolean         ret;
+         int              exit_status = EX_OK;
+         static gboolean  handle_registration = FALSE;
++#ifdef HAVE_QUARTZ_SESSION_LAUNCHER
++        g_autoptr (GDBusConnection) session_bus = NULL;
++#endif
+ 
+         static GOptionEntry entries []   = {
+                 { "handle-registration", 0, 0, G_OPTION_ARG_NONE, &handle_registration, "Handle session and display registration (fallback for non-GNOME sessions)", NULL },
+@@ -545,6 +554,21 @@ main (int    argc,
+ 
+         g_unix_signal_add (SIGTERM, (GSourceFunc) on_sigterm, state);
+ 
++#ifdef HAVE_QUARTZ_SESSION_LAUNCHER
++        /* The worker provides the address of the bus supervised by garnet.
++         * Wait for the dependency to listen before starting the session leader. */
++        for (unsigned attempt = 0; attempt < 50; attempt++) {
++                session_bus = g_bus_get_sync (G_BUS_TYPE_SESSION, state->cancellable, NULL);
++                if (session_bus != NULL)
++                        break;
++                g_usleep (100 * 1000);
++        }
++        if (session_bus == NULL) {
++                g_printerr ("Unable to connect to the quartz session message bus\n");
++                exit_status = EX_SOFTWARE;
++                goto out;
++        }
++#else
+         ret = spawn_bus (state, state->cancellable);
+ 
+         if (!ret) {
+@@ -555,6 +579,8 @@ main (int    argc,
+ 
+         import_environment (state, state->cancellable);
+ 
++#endif
++
+         ret = spawn_session (state, state->cancellable);
+ 
+         if (!ret) {
+-- 
+2.47.3
+

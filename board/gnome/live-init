@@ -37,7 +37,7 @@ busybox mount -t overlay overlay \
     -o "lowerdir=$live/base,upperdir=$live/upper,workdir=$live/work" \
     /newroot || fail 'cannot mount the RAM overlay'
 
-# The ISO builder adds this marker only to the audited garnet profile.
+# The ISO builder selects the init path with this marker.
 if [ -f /etc/quartz-garnet-live ]; then
     test -x /newroot/usr/sbin/garnet || fail 'garnet is missing'
     test -x /newroot/usr/libexec/quartz-core || fail 'quartz-core is missing'

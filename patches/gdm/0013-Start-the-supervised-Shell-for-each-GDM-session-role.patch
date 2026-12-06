@@ -1,0 +1,40 @@
+From 00100f200af01b8a095c0ddd4c309d0721335b73 Mon Sep 17 00:00:00 2001
+From: quartz <quartz@localhost>
+Date: Sat, 5 Dec 2026 13:36:03 +0300
+Subject: [PATCH] Start the supervised Shell for each GDM session role
+
+---
+ daemon/gdm-manager.c        | 3 ++-
+ daemon/gdm-session-worker.c | 2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/daemon/gdm-manager.c b/daemon/gdm-manager.c
+index 239e058..42f3e82 100644
+--- a/daemon/gdm-manager.c
++++ b/daemon/gdm-manager.c
+@@ -540,7 +540,8 @@ find_quartz_display (GdmManager *self, GDBusConnection *connection,
+                         if (display) {
+                                 g_autofree char *session_class = NULL;
+                                 g_object_get (display, "session-class", &session_class, NULL);
+-                                if (g_strcmp0 (session_class, "user") != 0)
++                                *greeter = g_strcmp0 (session_class, "greeter") == 0;
++                                if (!*greeter && g_strcmp0 (session_class, "user") != 0)
+                                         display = NULL;
+                         }
+                 }
+diff --git a/daemon/gdm-session-worker.c b/daemon/gdm-session-worker.c
+index 842bb20..f601671 100644
+--- a/daemon/gdm-session-worker.c
++++ b/daemon/gdm-session-worker.c
+@@ -2837,7 +2837,7 @@ do_start_session (GdmSessionWorker *worker)
+ #ifdef HAVE_QUARTZ_SESSION_LAUNCHER
+         quartz_connection *connection = NULL;
+         const char *service = worker->is_program_session
+-                ? "gnome-greeter-session" : "gnome-session";
++                ? "gnome-greeter-shell" : "gnome-desktop-shell";
+         quartz_result result = quartz_open (&connection);
+ 
+         /* GDM sends StartProgram after the greeter scope has drained. */
+-- 
+2.47.3
+

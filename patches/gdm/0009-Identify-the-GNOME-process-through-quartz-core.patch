@@ -1,0 +1,118 @@
+From d2894e7227a0ef310dc280d6a9f58259b0e26229 Mon Sep 17 00:00:00 2001
+From: quartz <quartz@localhost>
+Date: Sat, 5 Dec 2026 13:22:59 +0300
+Subject: [PATCH] Identify the logged-in GNOME process through quartz-core
+
+---
+ daemon/gdm-manager.c | 43 ++++++++++++++++++++++++++++++++++---------
+ daemon/meson.build   |  4 ++++
+ 2 files changed, 38 insertions(+), 9 deletions(-)
+
+diff --git a/daemon/gdm-manager.c b/daemon/gdm-manager.c
+index 0535c12..cd1f04e 100644
+--- a/daemon/gdm-manager.c
++++ b/daemon/gdm-manager.c
+@@ -24,6 +24,9 @@
+ #include <stdio.h>
+ #include <fcntl.h>
+ #include <poll.h>
++#ifdef HAVE_QUARTZ_SESSION_LAUNCHER
++#include <quartz.h>
++#endif
+ #include <unistd.h>
+ #include <string.h>
+ #include <signal.h>
+@@ -492,8 +495,8 @@ match_quartz_greeter (const char *id, GdmDisplay *display, gpointer data)
+ }
+ 
+ static GdmDisplay *
+-find_quartz_greeter (GdmManager *self, GDBusConnection *connection,
+-                     const char *sender, pid_t pid, uid_t uid)
++find_quartz_display (GdmManager *self, GDBusConnection *connection,
++                     const char *sender, pid_t pid, uid_t uid, gboolean *greeter)
+ {
+         g_autoptr (GUnixFDList) fds = NULL;
+         g_autoptr (GVariant) reply = NULL;
+@@ -504,8 +507,8 @@ find_quartz_greeter (GdmManager *self, GDBusConnection *connection,
+         struct pollfd process = { .events = POLLIN };
+         GdmDisplay *display = NULL;
+ 
+-        /* The bus supplies a pidfd for the original sender. Check its
+-         * lifetime around getsid so a reused PID cannot establish membership. */
++        /* Pin the sender's lifetime across both membership queries. */
++        *greeter = FALSE;
+         reply = g_dbus_connection_call_with_unix_fd_list_sync (
+                 connection, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                 "org.freedesktop.DBus", "GetConnectionCredentials",
+@@ -527,10 +530,31 @@ find_quartz_greeter (GdmManager *self, GDBusConnection *connection,
+                 return NULL;
+ 
+         if (poll (&process, 1, 0) == 0) {
+-                caller.sid = getsid (pid);
+-                if (caller.sid > 1 && poll (&process, 1, 0) == 0)
++                quartz_connection *core = NULL;
++                uint32_t scope;
++                if (quartz_open (&core) == QUARTZ_OK &&
++                    quartz_session_for_process (core, uid, pid, &scope) == QUARTZ_OK) {
++                        g_autofree char *session_id = g_strdup_printf ("%u", scope);
+                         display = gdm_display_store_find (self->display_store,
+-                                                          match_quartz_greeter, &caller);
++                                                          lookup_by_session_id, session_id);
++                        if (display) {
++                                g_autofree char *session_class = NULL;
++                                g_object_get (display, "session-class", &session_class, NULL);
++                                if (g_strcmp0 (session_class, "user") != 0)
++                                        display = NULL;
++                        }
++                }
++                quartz_close (core);
++
++                if (!display) {
++                        caller.sid = getsid (pid);
++                        if (caller.sid > 1)
++                                display = gdm_display_store_find (self->display_store,
++                                                                  match_quartz_greeter, &caller);
++                        *greeter = display != NULL;
++                }
++                if (poll (&process, 1, 0) != 0)
++                        display = NULL;
+         }
+ 
+         close (process.fd);
+@@ -581,7 +605,8 @@ get_display_and_details_for_bus_sender (GdmManager       *self,
+         }
+ 
+ #ifdef HAVE_QUARTZ_SESSION_LAUNCHER
+-        display = find_quartz_greeter (self, connection, sender, pid, caller_uid);
++        gboolean greeter;
++        display = find_quartz_display (self, connection, sender, pid, caller_uid, &greeter);
+         if (display != NULL) {
+                 if (out_uid != NULL)
+                         *out_uid = caller_uid;
+@@ -590,7 +615,7 @@ get_display_and_details_for_bus_sender (GdmManager       *self,
+                 if (out_seat_id != NULL)
+                         gdm_display_get_seat_id (display, out_seat_id, NULL);
+                 if (out_is_login_screen != NULL)
+-                        *out_is_login_screen = TRUE;
++                        *out_is_login_screen = greeter;
+                 if (out_is_remote != NULL)
+                         *out_is_remote = FALSE;
+         }
+diff --git a/daemon/meson.build b/daemon/meson.build
+index 8a849be..7e5a0c6 100644
+--- a/daemon/meson.build
++++ b/daemon/meson.build
+@@ -217,6 +217,10 @@ if gudev_dep.found()
+   gdm_daemon_deps += gudev_dep
+ endif
+ 
++if get_option('quartz-session-launcher')
++  gdm_daemon_deps += [dependency('libquartz')]
++endif
++
+ gdm_daemon = executable('gdm',
+   [ gdm_daemon_sources, gdm_daemon_gen_sources ],
+   dependencies: gdm_daemon_deps,
+-- 
+2.47.3
+

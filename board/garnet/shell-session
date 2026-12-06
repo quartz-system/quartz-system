@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+
+case ${1:-} in
+    greeter)
+        mode=gdm
+        XDG_CURRENT_DESKTOP=GNOME-Greeter:GNOME
+        ;;
+    desktop)
+        mode=user
+        XDG_CURRENT_DESKTOP=GNOME
+        ;;
+    *) exit 2 ;;
+esac
+
+# The deployment assigns the seat socket to the account allowed to use it.
+uid=$(id -u)
+SEATD_SOCK=/run/seatd.sock
+attempt=0
+while :; do
+    if [ -S "$SEATD_SOCK" ]; then
+        case $(stat -Lc '%u:%g:%a' -- "$SEATD_SOCK" 2>/dev/null || :) in
+            "$uid:0:"[0-7][0-7]0) break ;;
+        esac
+    fi
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 50 ]; then
+        printf 'No seat broker socket assigned to %s\n' "$USER" >&2
+        exit 1
+    fi
+    sleep 0.1
+done
+LIBSEAT_BACKEND=seatd
+XDG_SESSION_TYPE=wayland
+export SEATD_SOCK LIBSEAT_BACKEND XDG_SESSION_TYPE XDG_CURRENT_DESKTOP
+cd "$HOME"
+exec /usr/bin/gnome-shell --wayland --display-server --no-x11 --mode="$mode"

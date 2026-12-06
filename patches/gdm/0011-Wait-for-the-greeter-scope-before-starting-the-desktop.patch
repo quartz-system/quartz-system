@@ -1,0 +1,124 @@
+From f6bf406a5bb6d1e0a98ed7785a1b645213667b84 Mon Sep 17 00:00:00 2001
+From: quartz <quartz@localhost>
+Date: Sat, 5 Dec 2026 13:33:49 +0300
+Subject: [PATCH] Wait for the greeter scope before starting the desktop
+
+---
+ daemon/gdm-manager.c        | 59 ++++++++++++++++++++++++++++++++++++-
+ daemon/gdm-session-worker.c |  2 +-
+ 2 files changed, 59 insertions(+), 2 deletions(-)
+
+diff --git a/daemon/gdm-manager.c b/daemon/gdm-manager.c
+index cd1f04e..239e058 100644
+--- a/daemon/gdm-manager.c
++++ b/daemon/gdm-manager.c
+@@ -1707,12 +1707,55 @@ export_initial_setup_home_dir (GdmSession *initial_setup_session)
+         return TRUE;
+ }
+ 
++#ifdef HAVE_QUARTZ_SESSION_LAUNCHER
++static gboolean
++drain_quartz_greeter (GdmDisplay *display)
++{
++        g_autoptr (GdmLaunchEnvironment) environment = NULL;
++        g_autofree char *id = NULL;
++        guint64 scope;
++
++        if (!display)
++                return FALSE;
++        g_object_get (display, "launch-environment", &environment, NULL);
++        if (!environment)
++                return FALSE;
++
++        GdmSession *greeter = gdm_launch_environment_get_session (environment);
++        id = gdm_launch_environment_get_session_id (environment);
++        if (!greeter || !id ||
++            !g_ascii_string_to_unsigned (id, 10, 1, UINT32_MAX - 1, &scope, NULL))
++                return FALSE;
++
++        uid_t uid = gdm_session_get_allowed_user (greeter);
++        quartz_connection *core = NULL;
++        quartz_result result = quartz_open (&core);
++        if (result == QUARTZ_OK)
++                result = quartz_session_end (core, uid, scope);
++
++        uint32_t drained = 0;
++        if (result == QUARTZ_OK || result == QUARTZ_NOT_FOUND) {
++                const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
++                do {
++                        result = quartz_session_drained (core, uid, scope, &drained);
++                        if (result != QUARTZ_OK || drained)
++                                break;
++                        g_usleep (50 * G_TIME_SPAN_MILLISECOND);
++                } while (g_get_monotonic_time () < deadline);
++        }
++        quartz_close (core);
++        return result == QUARTZ_OK && drained;
++}
++#endif
++
+ static gboolean
+ on_start_user_session (StartUserSessionOperation *operation)
+ {
+         GdmManager *self = operation->manager;
++#ifndef HAVE_QUARTZ_SESSION_LAUNCHER
+         gboolean migrated;
+         gboolean fail_if_already_switched = TRUE;
++#endif
+         GdmDisplay *display;
+         const char *session_id;
+         gboolean doing_initial_setup = FALSE;
+@@ -1720,6 +1763,18 @@ on_start_user_session (StartUserSessionOperation *operation)
+ 
+         g_debug ("GdmManager: start or jump to session");
+ 
++        display = get_display_for_user_session (operation->session);
++
++#ifdef HAVE_QUARTZ_SESSION_LAUNCHER
++        /* A single seat cannot be assigned to the user compositor until
++         * the greeter's supervised processes have released it. */
++        if (!drain_quartz_greeter (display)) {
++                g_warning ("Could not release the quartz greeter seat");
++                gdm_session_reset (operation->session);
++                destroy_start_user_session_operation (operation);
++                return G_SOURCE_REMOVE;
++        }
++#else
+         /* If there's already a session running, jump to it.
+          * If the only session running is the one we just opened,
+          * start a session on it.
+@@ -1737,7 +1792,7 @@ on_start_user_session (StartUserSessionOperation *operation)
+                 goto out;
+         }
+ 
+-        display = get_display_for_user_session (operation->session);
++#endif
+ 
+         session_id = gdm_session_get_conversation_session_id (operation->session,
+                                                               operation->service_name);
+@@ -1793,7 +1848,9 @@ on_start_user_session (StartUserSessionOperation *operation)
+ 
+         start_user_session (operation->manager, operation);
+ 
++#ifndef HAVE_QUARTZ_SESSION_LAUNCHER
+  out:
++#endif
+         return G_SOURCE_REMOVE;
+ }
+ 
+diff --git a/daemon/gdm-session-worker.c b/daemon/gdm-session-worker.c
+index e16d331..472ec3d 100644
+--- a/daemon/gdm-session-worker.c
++++ b/daemon/gdm-session-worker.c
+@@ -1197,7 +1197,7 @@ gdm_session_worker_uninitialize_pam (GdmSessionWorker *worker,
+                         if (result == QUARTZ_OK)
+                                 result = quartz_session_end (connection, worker->uid, worker->quartz_session);
+ #ifdef HAVE_QUARTZ_SESSION_LAUNCHER
+-                        if (result == QUARTZ_OK) {
++                        if (result == QUARTZ_OK || result == QUARTZ_NOT_FOUND) {
+                                 const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
+                                 uint32_t drained = 0;
+ 
+-- 
+2.47.3
+

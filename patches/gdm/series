@@ -5,3 +5,13 @@
 0005-Use-the-preallocated-greeter-account-on-quartz.patch
 0006-Authenticate-quartz-greeter-callers-with-a-pidfd.patch
 0007-Connect-GDM-to-the-supervised-session-buses.patch
+0008-Probe-the-quartz-graphical-console-directly.patch
+0009-Identify-the-GNOME-process-through-quartz-core.patch
+0010-Wait-for-the-quartz-session-scope-to-drain.patch
+0011-Wait-for-the-greeter-scope-before-starting-the-desktop.patch
+0012-Start-the-desktop-services-after-the-seat-handoff.patch
+0013-Start-the-supervised-Shell-for-each-GDM-session-role.patch
+0014-Retry-session-launch-during-seat-broker-teardown.patch
+0015-Send-quartz-GDM-diagnostics-to-supervised-stderr.patch
+0016-Establish-credentials-for-the-verified-quartz-greeter.patch
+0017-Reuse-the-supervised-bus-in-the-GDM-Wayland-launcher.patch

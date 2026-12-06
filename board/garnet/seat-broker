@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+read -r uid scope < /run/quartz/seat-owner
+case $uid in
+    ''|0|*[!0-9]*) exit 2 ;;
+esac
+entry=$(getent passwd "$uid")
+account=${entry%%:*}
+[ -n "$account" ]
+
+# Use the seatd build with logind disabled. Garnet supervises its lifetime.
+umask 077
+exec /usr/bin/seatd -u "$account" -g root

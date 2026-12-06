@@ -14,6 +14,10 @@ output=$(realpath "$3")
 release=$4
 password_file=$(realpath "$5")
 shift 5
+if [ "${QUARTZ_FIRST_RUN:-}" = 1 ] && [ -n "${QUARTZ_SLATE_GEM:-}" ]; then
+    echo 'First-user setup applies to the install payload, not the live Slate session.' >&2
+    exit 2
+fi
 if [ -n "${QUARTZ_SLATE_GEM:-}" ]; then
     : "${QUARTZ_CLI_STAGE:?the live installer requires the staged gem client}"
     test -z "${QUARTZ_DEFAULT_GEMS:-}"
@@ -55,6 +59,7 @@ trap cleanup EXIT
 
 container=$(docker create -i --network none \
     --env "QUARTZ_INSTALLER_LIVE=${QUARTZ_SLATE_GEM:+1}" \
+    --env "QUARTZ_FIRST_RUN=${QUARTZ_FIRST_RUN:-}" \
     --mount "type=bind,source=$board,target=/quartz-gnome,readonly" \
     "$image" /bin/sh /quartz-gnome/configure-root.sh)
 docker start -ai "$container" < "$password_file"
@@ -77,6 +82,16 @@ if [ -n "${QUARTZ_CLI_STAGE:-}" ]; then
         -C "$temporary/overlay" etc/quartz/vein-public.pem
     rm -- "$temporary/overlay/etc/quartz/vein-public.pem"
     rmdir "$temporary/overlay/etc/quartz"
+fi
+
+if [ -n "${QUARTZ_BASH_STAGE:-}" ]; then
+    bash_stage=$(realpath "$QUARTZ_BASH_STAGE")
+    test -x "$bash_stage/usr/bin/quartz-bash"
+    test -x "$bash_stage/usr/lib/quartz/subsystems/bash/current/bin/bash"
+    test -x "$bash_stage/usr/bin/quartz-bash-release"
+    tar --append --file "$temporary/rootfs.tar" --owner=0 --group=0 \
+        -C "$bash_stage" usr/bin/quartz-bash usr/bin/quartz-bash-release \
+        usr/lib/quartz/subsystems/bash
 fi
 
 if [ -n "${QUARTZ_SLATE_GEM:-}" ]; then

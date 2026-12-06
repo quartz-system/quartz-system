@@ -2,21 +2,24 @@
 set -eu
 
 # This script runs inside the disposable build container.
-IFS= read -r password
-if [ -z "$password" ]; then
-    echo "A nonempty GNOME preview password is required." >&2
-    exit 2
-fi
-
-if [ "${QUARTZ_INSTALLER_LIVE:-}" = 1 ]; then
-    useradd --no-create-home --shell /bin/bash quartz
-    # The live session is disposable. Installed systems configure GDM separately.
-    sed -i '/^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=quartz' /etc/gdm/custom.conf
+if [ "${QUARTZ_FIRST_RUN:-}" = 1 ]; then
+    install -Dm0644 /dev/null /usr/share/quartz/first-run-required
 else
-    useradd --no-create-home --shell /bin/bash --groups wheel quartz
+    IFS= read -r password
+    if [ -z "$password" ]; then
+        echo "A nonempty GNOME preview password is required." >&2
+        exit 2
+    fi
+    if [ "${QUARTZ_INSTALLER_LIVE:-}" = 1 ]; then
+        useradd --no-create-home --shell /bin/bash quartz
+        # The live session is disposable. Installed systems configure GDM separately.
+        sed -i '/^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=quartz' /etc/gdm/custom.conf
+    else
+        useradd --no-create-home --shell /bin/bash --groups wheel quartz
+    fi
+    printf 'quartz:%s\n' "$password" | chpasswd
+    unset password
 fi
-printf 'quartz:%s\n' "$password" | chpasswd
-unset password
 passwd -l root
 
 install -Dm0644 /quartz-gnome/quartz-var-setup.service \

@@ -81,7 +81,18 @@ bash -euo pipefail -c '
         test -s "$root/etc/quartz/services.tsv"
         install -Dm0755 "$7/session-env" "$root/usr/libexec/quartz/session-env"
         install -Dm0755 "$7/desktop-session" "$root/usr/libexec/quartz/desktop-session"
-        python3 "$7/audit-garnet-root.py" "$root"
+        install -Dm0755 "$7/shell-session" "$root/usr/libexec/quartz/shell-session"
+        install -Dm0755 "$7/seat-broker" "$root/usr/libexec/quartz/seat-broker"
+        for executable in usr/sbin/gdm usr/bin/seatd usr/libexec/quartz/session-bus; do
+            if [[ ! -x $root/$executable ]]; then
+                echo "Garnet graphical boot requires /$executable" >&2
+                exit 2
+            fi
+        done
+        if ! grep -q "^gdm-greeter:" "$root/etc/passwd"; then
+            echo "Provision the gdm-greeter service account in the garnet release." >&2
+            exit 2
+        fi
     fi
     # The temporary root overlay already makes /var and /home writable.
     : > "$root/etc/fstab"

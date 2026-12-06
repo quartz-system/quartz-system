@@ -10,7 +10,9 @@ login1 interface XML. GDM registration still uses GDM's own D-Bus API.
 This single-seat development provider has no session enumeration, lock
 or reauthentication support, or power integration. Those operations
 need quartz providers before using this build as the reference desktop.
+The GDM greeter can show its login dialog independently of the
+desktop lock-screen capability.
 
 The supervised Shell asks GNOME Session to enter its running phase
-before reporting readiness to garnet. The graphical service graph still
-needs to launch Shell and the remaining desktop services.
+before reporting readiness to garnet. The garnet graphical service graph
+launches Shell for the greeter and desktop roles.

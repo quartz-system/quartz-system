@@ -1,0 +1,39 @@
+From 10b4c168f97b39092089e407e6d4031b01f5e2ca Mon Sep 17 00:00:00 2001
+From: quartz <quartz@localhost>
+Date: Sat, 5 Dec 2026 13:19:37 +0300
+Subject: [PATCH] Probe the quartz graphical console directly
+
+---
+ daemon/gdm-session-worker.c | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/daemon/gdm-session-worker.c b/daemon/gdm-session-worker.c
+index 6d530f2..c82b3a3 100644
+--- a/daemon/gdm-session-worker.c
++++ b/daemon/gdm-session-worker.c
+@@ -3083,7 +3083,21 @@ gdm_session_worker_handle_initialize (GdmDBusWorker         *object,
+                 }
+         }
+ 
+-        worker->seat0_has_vts = sd_seat_can_tty ("seat0");
++#ifdef HAVE_QUARTZ_SESSION_LAUNCHER
++        if (worker->display_is_local && g_strcmp0 (worker->display_seat_id, "seat0") == 0) {
++                struct vt_stat state;
++                int fd = open ("/dev/tty0", O_RDONLY | O_NOCTTY | O_CLOEXEC);
++
++                /* Test the actual console. The existing setup path allocates
++                 * and opens the VT before handing it to the session. */
++                if (fd >= 0) {
++                        worker->seat0_has_vts = ioctl (fd, VT_GETSTATE, &state) == 0;
++                        close (fd);
++                }
++        }
++#else
++        worker->seat0_has_vts = sd_seat_can_tty ("seat0") > 0;
++#endif
+ 
+         worker->pending_invocation = invocation;
+ 
+-- 
+2.47.3
+

@@ -1,0 +1,38 @@
+From 3358e7f3af164b735123924f5ccaf6e6ce386147 Mon Sep 17 00:00:00 2001
+From: quartz <quartz@localhost>
+Date: Sat, 5 Dec 2026 13:39:17 +0300
+Subject: [PATCH] Retry session launch while the previous seat broker exits
+
+---
+ daemon/gdm-session-worker.c | 15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/daemon/gdm-session-worker.c b/daemon/gdm-session-worker.c
+index f601671..1b160e1 100644
+--- a/daemon/gdm-session-worker.c
++++ b/daemon/gdm-session-worker.c
+@@ -2841,9 +2841,18 @@ do_start_session (GdmSessionWorker *worker)
+         quartz_result result = quartz_open (&connection);
+ 
+         /* GDM sends StartProgram after the greeter scope has drained. */
+-        if (result == QUARTZ_OK)
+-                result = quartz_session_service_start (connection, worker->uid,
+-                                                       worker->quartz_session, service);
++        if (result == QUARTZ_OK) {
++                const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
++
++                /* A previous broker may still be exiting after greeter teardown. */
++                do {
++                        result = quartz_session_service_start (connection, worker->uid,
++                                                               worker->quartz_session, service);
++                        if (result != QUARTZ_UNAVAILABLE)
++                                break;
++                        g_usleep (50 * G_TIME_SPAN_MILLISECOND);
++                } while (g_get_monotonic_time () < deadline);
++        }
+         quartz_close (connection);
+         if (result != QUARTZ_OK) {
+                 g_dbus_method_invocation_return_error_literal (
+-- 
+2.47.3
+

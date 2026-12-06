@@ -1,0 +1,43 @@
+From 69452173ef85d37c1cb4eb0776ed24d4dd6dd570 Mon Sep 17 00:00:00 2001
+From: quartz <quartz@localhost>
+Date: Sat, 5 Dec 2026 13:25:56 +0300
+Subject: [PATCH] Wait for the supervised scope during quartz session teardown
+
+---
+ daemon/gdm-session-worker.c | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/daemon/gdm-session-worker.c b/daemon/gdm-session-worker.c
+index c82b3a3..e16d331 100644
+--- a/daemon/gdm-session-worker.c
++++ b/daemon/gdm-session-worker.c
+@@ -1196,6 +1196,26 @@ gdm_session_worker_uninitialize_pam (GdmSessionWorker *worker,
+ 
+                         if (result == QUARTZ_OK)
+                                 result = quartz_session_end (connection, worker->uid, worker->quartz_session);
++#ifdef HAVE_QUARTZ_SESSION_LAUNCHER
++                        if (result == QUARTZ_OK) {
++                                const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
++                                uint32_t drained = 0;
++
++                                /* The supervisor accepts the stop request before
++                                 * the processes have released the seat devices. */
++                                do {
++                                        result = quartz_session_drained (connection, worker->uid,
++                                                                         worker->quartz_session, &drained);
++                                        if (result != QUARTZ_OK || drained)
++                                                break;
++                                        g_usleep (50 * G_TIME_SPAN_MILLISECOND);
++                                } while (g_get_monotonic_time () < deadline);
++
++                                if (result == QUARTZ_OK && !drained)
++                                        g_warning ("Timed out waiting for quartz session %u to drain",
++                                                   worker->quartz_session);
++                        }
++#endif
+                         quartz_close (connection);
+                         if (result != QUARTZ_OK)
+                                 g_warning ("Could not end quartz session %u", worker->quartz_session);
+-- 
+2.47.3
+
