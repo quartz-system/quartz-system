@@ -6,6 +6,9 @@ Wayland desktop shell. Buildroot assembles the kernel and initial filesystem,
 including BusyBox and Weston. Quartz will define and test the
 application ABI as its own userspace takes shape.
 
+See the [development progress report](PROGRESS.md) for the current status
+of the first installable x86-64 GNOME release.
+
 ## Atomic base
 
 The desktop environment, init, libc, and the services behind the public
