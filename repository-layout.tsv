@@ -1,6 +1,6 @@
 repository	current_owner	proposed_owner	role
 agate	quartz-os-org	quartz-system	native-utilities
-baobab	quartz-os-org	quartz-os-upstream	upstream-mirror
+baobab	quartz-os-upstream	quartz-os-upstream	upstream-mirror
 bash-subsystem	quartz-os-org	quartz-system	subsystem
 console	quartz-os-org	quartz-os-upstream	upstream-mirror
 garnet	quartz-os-org	quartz-system	init

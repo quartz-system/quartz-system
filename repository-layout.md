@@ -31,6 +31,11 @@ lode with its flag, version, checksum, and download locations.
 
 ## Migration order
 
+Baobab moved to `quartz-os-upstream` on 7 December 2026. The old Git
+URL resolves to the transferred repository. Both URLs returned the
+same branches and tags recorded before transfer, and the sync workflow
+remains enabled. The preview still uses its pinned Fedora RPM.
+
 1. Start with the baobab mirror. Record its branches, tags, and current
    head. The preview recipe currently stages a pinned Fedora RPM, so
    keep that input pinned separately. Check release manifests, sync
