@@ -9,6 +9,10 @@ application ABI as its own userspace takes shape.
 See the [development progress report](PROGRESS.md) for the current status
 of the first installable x86-64 GNOME release.
 
+The [repository layout](repository-layout.md) maps the base, upstream
+sources, and gem packaging. See the [developer documentation](https://github.com/quartz-os-org/quartz-docs)
+to bundle an application as a gem.
+
 ## Atomic base
 
 The desktop environment, init, libc, and the services behind the public
@@ -96,7 +100,7 @@ guile deploy.scm /path/to/buildroot-2026.02 releases/b.scm
 
 Each artifact under `out/releases/` contains `kernel`, `rootfs.tar`,
 `release`, and `SHA256SUMS`. Stage and boot those artifacts with the
-[Quartz deployment manager](https://github.com/quartz-os-org/quartz-deploy).
+[Quartz deployment manager](https://github.com/quartz-system/quartz-deploy).
 
 ## Live ISO
 

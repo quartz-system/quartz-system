@@ -1,6 +1,6 @@
 # GNOME Software
 
-The [downstream fork](https://github.com/quartz-os-org/gnome-software) tracks
+The [downstream fork](https://github.com/quartz-os-upstream/gnome-software) tracks
 GNOME Software upstream. The preview builds the pinned 51.1 revision with
 the patches listed in `series`. GNOME Software supplies the user interface.
 The quartz plugin reads GCC's installed state through libquartz and uses

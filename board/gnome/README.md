@@ -39,7 +39,7 @@ and preview artifact out of public release uploads.
 
 ## Boot and check the session
 
-Use the [Quartz deployment manager](https://github.com/quartz-os-org/quartz-deploy)
+Use the [Quartz deployment manager](https://github.com/quartz-system/quartz-deploy)
 with a fresh deployment directory. The GNOME root and kernel are separate from
 the Weston VM.
 
