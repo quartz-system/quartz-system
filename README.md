@@ -10,7 +10,7 @@ See the [development progress report](PROGRESS.md) for the current status
 of the first installable x86-64 GNOME release.
 
 The [repository layout](repository-layout.md) maps the base, upstream
-sources, and gem packaging. See the [developer documentation](https://github.com/quartz-os-org/quartz-docs)
+sources, and gem packaging. See the [developer documentation](https://github.com/quartz-system/quartz-docs)
 to bundle an application as a gem.
 
 ## Atomic base
