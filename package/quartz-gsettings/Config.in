@@ -1,0 +1,7 @@
+config BR2_PACKAGE_QUARTZ_GSETTINGS
+	bool "GNOME 51 desktop schemas for quartz"
+	depends on BR2_PACKAGE_GOBJECT_INTROSPECTION
+	select BR2_PACKAGE_LIBGLIB2
+	help
+	  Build the desktop schemas and GDesktopEnums typelib required by
+	  the pinned GNOME 51 compositor and shell.

@@ -100,7 +100,7 @@
   (stop-ms 3000)
   (retries 0)
   (window-ms 60000)
-  (requires ("gnome-session" "seat-broker"))
+  (requires ("gnome-session" "seat-broker" "native-audio-policy"))
   (exec "/usr/libexec/quartz/session-env")
   (args ("/usr/libexec/quartz/shell-session" "desktop")))
 
@@ -118,3 +118,34 @@
   (requires ("gnome-greeter-session" "seat-broker"))
   (exec "/usr/libexec/quartz/session-env")
   (args ("/usr/libexec/quartz/shell-session" "greeter")))
+
+;; The reference payload provides the audio group at GID 63.
+(service
+  (id "native-audio")
+  (scope session)
+  (uid 0)
+  (gid 63)
+  (mode manual)
+  (ready exec)
+  (start-ms 5000)
+  (stop-ms 2000)
+  (retries 1)
+  (window-ms 60000)
+  (requires ("gnome-session-bus"))
+  (exec "/usr/libexec/quartz/session-env")
+  (args ("/usr/bin/pipewire")))
+
+(service
+  (id "native-audio-policy")
+  (scope session)
+  (uid 0)
+  (gid 63)
+  (mode manual)
+  (ready exec)
+  (start-ms 5000)
+  (stop-ms 2000)
+  (retries 1)
+  (window-ms 60000)
+  (requires ("native-audio"))
+  (exec "/usr/libexec/quartz/session-env")
+  (args ("/usr/bin/wireplumber")))

@@ -1,0 +1,25 @@
+#!/bin/busybox sh
+set -ex
+export PATH=/bin
+busybox mount -t devtmpfs devtmpfs /dev
+busybox mount -t proc proc /proc
+busybox mount -t sysfs sysfs /sys
+busybox mount -t cgroup2 cgroup2 /sys/fs/cgroup
+busybox mount -t tmpfs -o mode=0755 tmpfs /run
+busybox insmod /squashfs.ko
+busybox insmod /overlay.ko
+busybox mount -t squashfs -o ro /dev/vda /base
+busybox mount -t ext4 -o ro /dev/vdb /staging
+busybox mkdir -p /run/stage
+busybox tar -C /run/stage -xpf /staging/payload.tar
+busybox mkdir -p /run/upper /run/work
+busybox mount -t overlay overlay -o lowerdir=/base,upperdir=/run/upper,workdir=/run/work /newroot
+busybox cp -a /run/stage/etc/. /newroot/etc/
+busybox cp -a /run/stage/usr/sbin/. /newroot/usr/bin/
+for dir in bin lib lib64 libexec share; do
+    [ ! -d "/run/stage/usr/$dir" ] || busybox cp -a "/run/stage/usr/$dir/." "/newroot/usr/$dir/"
+done
+busybox cp /run/stage/usr-configure /newroot/usr-configure
+for dir in dev proc sys run; do busybox mount --move "/$dir" "/newroot/$dir"; done
+busybox chroot /newroot /bin/sh /usr-configure
+exec busybox switch_root /newroot /usr/bin/garnet /usr/libexec/quartz-core /etc/quartz/services.tsv

@@ -1,5 +1,8 @@
 # garnet live boot
 
+The [direct QEMU fixture](direct/README.md) assembles the staged GNOME
+payload and exercises login, logout, and native audio.
+
 Pass `--garnet` to `build-gnome-iso.sh` with a prepared GNOME release
 for garnet. Its root filesystem must contain `/usr/sbin/garnet`,
 `/usr/libexec/quartz-core`, and `/etc/quartz/services.tsv` compiled

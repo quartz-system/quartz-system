@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+gdbus wait --system --timeout=20 org.freedesktop.PolicyKit1
+exec /usr/libexec/accounts-daemon

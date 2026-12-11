@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+udevadm trigger --action=add
+udevadm settle --timeout=15
+gdbus wait --system --timeout=20 org.freedesktop.Accounts
+exec /usr/sbin/gdm

@@ -1,0 +1,15 @@
+config BR2_PACKAGE_QUARTZ_GNOME_DESKTOP
+	bool "GNOME desktop libraries for quartz"
+	depends on BR2_PACKAGE_LIBGTK4
+	depends on BR2_PACKAGE_GOBJECT_INTROSPECTION
+	depends on BR2_PACKAGE_HAS_UDEV
+	depends on BR2_PACKAGE_LIBSECCOMP_ARCH_SUPPORTS
+	select BR2_PACKAGE_FONTCONFIG
+	select BR2_PACKAGE_GDK_PIXBUF
+	select BR2_PACKAGE_QUARTZ_GSETTINGS
+	select BR2_PACKAGE_LIBSECCOMP
+	select BR2_PACKAGE_QUARTZ_ISO_CODES
+	select BR2_PACKAGE_XKEYBOARD_CONFIG
+	help
+	  Build the GTK4 desktop libraries and introspection data used by
+	  GNOME Shell and GNOME Session.

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /bin/sh -i </dev/ttyS1 >/dev/ttyS1 2>&1

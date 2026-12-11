@@ -1,0 +1,9 @@
+config BR2_PACKAGE_QUARTZ_WIREPLUMBER
+	bool "WirePlumber for quartz"
+	depends on BR2_PACKAGE_PIPEWIRE
+	depends on BR2_USE_WCHAR
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	select BR2_PACKAGE_LIBGLIB2
+	select BR2_PACKAGE_LUA
+	help
+	  Native PipeWire session policy for the garnet-managed GNOME session.

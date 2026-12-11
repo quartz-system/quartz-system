@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+mkdir -p /dev/shm /dev/pts /run/udev /run/dbus
+mountpoint -q /dev/shm || mount -t tmpfs -o mode=1777 tmpfs /dev/shm
+mountpoint -q /dev/pts || mount -t devpts devpts /dev/pts
+mountpoint -q /tmp || mount -t tmpfs -o mode=1777 tmpfs /tmp
+mkdir -m 1777 -p /tmp/.X11-unix
+modprobe virtio_gpu
+modprobe snd_hda_intel
+modprobe snd_hda_codec_generic
+# udevd is the device daemon only. garnet remains the system init.
+exec /usr/lib/systemd/systemd-udevd

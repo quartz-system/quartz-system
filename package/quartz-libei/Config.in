@@ -1,0 +1,7 @@
+config BR2_PACKAGE_QUARTZ_LIBEI
+	bool "libei and libeis for quartz"
+	depends on !BR2_STATIC_LIBS
+	select BR2_PACKAGE_LIBEVDEV
+	help
+	  Build the input emulation client and server libraries required
+	  by the native GNOME compositor.

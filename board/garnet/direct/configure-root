@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+test "$(getent group audio | cut -d: -f3)" = 63
+if ! getent passwd gdm-greeter; then
+  useradd -r -M -g gdm -d /var/lib/gdm-greeter -s /sbin/nologin gdm-greeter
+fi
+install -d -m 0700 -o gdm-greeter -g gdm /var/lib/gdm-greeter
+if ! getent passwd messagebus; then useradd -r -M -s /sbin/nologin messagebus; fi
+install -d -m 0700 -o quartz -g quartz /home/quartz
+printf '%s\n' 'quartz:desktoptest42' | chpasswd
+install -d /etc/gdm
+printf '[daemon]\nAutomaticLoginEnable=False\nWaylandEnable=True\n' >/etc/gdm/custom.conf
+for name in gdm-password gdm-launch-environment; do
+  install -Dm0644 "/usr/lib/pam.d/$name" "/etc/pam.d/$name"
+done
+install -Dm0644 /usr/share/quartz-core-gems.tsv /usr/share/quartz/core-gems.tsv
+depmod "$(uname -r)"
+ldconfig
+glib-compile-schemas /usr/share/glib-2.0/schemas

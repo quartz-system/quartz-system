@@ -1,1 +1,6 @@
-# Quartz uses the standard Buildroot packages for the initial VM.
+source "$BR2_EXTERNAL_QUARTZ_PATH/package/quartz-garnet/Config.in"
+source "$BR2_EXTERNAL_QUARTZ_PATH/package/quartz-gnome-desktop/Config.in"
+source "$BR2_EXTERNAL_QUARTZ_PATH/package/quartz-gsettings/Config.in"
+source "$BR2_EXTERNAL_QUARTZ_PATH/package/quartz-iso-codes/Config.in"
+source "$BR2_EXTERNAL_QUARTZ_PATH/package/quartz-libei/Config.in"
+source "$BR2_EXTERNAL_QUARTZ_PATH/package/quartz-wireplumber/Config.in"

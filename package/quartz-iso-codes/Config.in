@@ -1,0 +1,5 @@
+config BR2_PACKAGE_QUARTZ_ISO_CODES
+	bool "ISO locale data for quartz"
+	help
+	  Provide language and country data and iso-codes.pc to desktop
+	  libraries built with the quartz sysroot.
